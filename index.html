@@ -99,7 +99,10 @@ async function meow(){
 }
 $('#call').onclick=()=>{message.textContent='노아가 야옹 하고 인사해요.';meow()};
 $('#feed').onclick=()=>{
- mealUntil=performance.now()+3400;aim(151,292);
+ if(mealUntil)return;
+ mealUntil=performance.now()+3400;
+ mealStart=0;
+ aim(195,300);
  message.textContent='노아가 통조림을 먹어요.';
  meow()
 };
@@ -131,7 +134,11 @@ dot.onclick=()=>{
  hits++;updateScore();placeDot()
 };
 
-let previous=performance.now();
+let previous=performance.now(),mealStart=0;
+function ease(value){
+ const t=Math.max(0,Math.min(1,value));
+ return t*t*(3-2*t)
+}
 function frame(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now;
  const dx=targetX-x,dy=targetY-y,dist=Math.hypot(dx,dy);
@@ -146,9 +153,13 @@ function frame(now){
  }
  room();
  const eating=now<mealUntil&&dist<3;
- if(eating)facing=-1;
+ if(eating){
+  facing=-1;
+  if(!mealStart)mealStart=now
+ }
+ const bend=eating?ease((now-mealStart)/610)*ease((mealUntil-now)/550):0;
  if(now<mealUntil)drawMeal();
- drawCat(now,dist>3,eating);
+ drawCat(now,dist>3,bend);
  if(mealUntil&&now>=mealUntil){
   mealUntil=0;
   message.textContent=deadline?'빨간 점을 눌러 잡아요!':'노아가 통조림을 다 먹었어요.';

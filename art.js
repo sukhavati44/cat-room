@@ -138,7 +138,7 @@ function head(now,eating){
   }
  }
 }
-function drawCat(now,moving,eating){
+function drawCat(now,moving,bend){
  const phase=now*.015;
  const size=.27+(y-181)*.00032;
  const gait=moving?1:0;
@@ -163,15 +163,24 @@ function drawCat(now,moving,eating){
  }
  const swing=.26*gait*Math.sin(phase);
  limb(659,474,-swing,'M-55 0 Q-38 56 -61 98 Q-70 116 -34 166 Q-19 195 19 189 Q37 185 21 168 L-6 160 Q-27 121 -10 103 Q44 50 30 6Z',false,'M9 173 Q19 176 16 186');
- if(!eating)limb(824,468,swing,'M-18 8 Q-8 64 26 77 Q85 94 68 129 Q61 154 80 157 Q108 166 102 99 Q102 79 62 54 Q33 40 36 -12Z',false,'M72 146 Q82 154 85 133');
+ const reach=bend*55;
+ limb(824-68*bend,468,swing,`M-18 8 Q-8 64 26 77 Q85 94 68 ${129+reach} q-7 25 12 28 q28 9 22 -58 Q102 79 62 54 Q33 40 36 -12Z`,false,`M72 ${146+reach} q10 8 13 -13`);
  local(0,bob,1,0,()=>{
-  const neck=eating?'Q786 357 842 493 L875 535 Q839 559 784 527':'Q789 348 770 309 L904 310 Q886 349 894 423 L888 418 Q884 493 795 526';
-  paint('M510 431 Q540 329 669 353 Q733 366 759 357 '+neck+' Q772 543 678 516 Q615 497 587 552 L504 548 Q518 501 510 431Z',grey,outline,3.5);
-  if(!eating)paint('M770 322 Q826 400 890 361 L896 324Z','#464e5f65')
+  const drop=95*bend;
+  const chest=`Q733 ${366+drop*.55} 759 ${357+drop*.75}
+   C810 ${335+drop} 881 ${340+drop} ${897+38*bend} ${410+drop}
+   Q900 ${497+drop} 795 ${526+drop*.72}
+   Q745 ${540+drop*.5} 678 ${516+drop*.18}`;
+  paint(`M510 431 Q540 329 669 ${353+drop*.28} `+chest+' Q615 497 587 552 L504 548 Q518 501 510 431Z',grey,outline,3.5);
  });
  limb(564,450,swing,'M-39 -36 Q-55 -11 -54 49 Q-52 82 -85 110 Q-101 124 -95 215 Q-92 240 -47 233 Q-29 231 -44 213 L-58 204 Q-62 145 -32 133 Q41 102 51 56',true,'M-75 219 Q-69 223 -70 234 M-60 218 Q-54 223 -55 232');
- limb(773,475,-swing,'M-36 8 L-44 63 -39 58 -37 78 -33 75 Q-15 128 13 202 Q19 228 61 218 Q86 207 51 190 Q24 185 30 61 L46 6',true,'M35 202 Q41 210 38 219 M47 200 Q54 207 52 217');
- if(eating)local(817,599+Math.sin(now*.02)*8,1,.12,()=>head(now,true));
- else local(843,260+bob,1,.035*Math.sin(now*.003),()=>head(now,false));
+ const elbow=43*bend;
+ limb(773,475,-swing,`M-36 ${8+elbow} Q${-44-elbow} ${63+elbow} ${-33-elbow} ${75+elbow}
+  Q${-15-elbow} ${128+elbow} 13 202 Q19 228 61 218 Q86 207 51 190
+  Q${24-elbow} ${185-elbow} ${30-elbow} ${61+elbow} L46 ${6+elbow}`,true,'M35 202 Q41 210 38 219 M47 200 Q54 207 52 217');
+ const nibble=Math.sin(now*.014)*bend**5;
+ const headX=824+130*Math.sin(bend*1.57);
+ const headY=322+bob+253*bend+7*nibble;
+ local(headX,headY,1,.035*Math.sin(now*.003)+.23*bend+.03*nibble,()=>head(now,bend>.85));
  brush.restore()
 }
