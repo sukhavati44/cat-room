@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>노아의 고양이방</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8e9d5;color:#352c43;font:1rem system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px}
+h1{margin:0;font-size:clamp(2rem,7vw,3.8rem);letter-spacing:-.05em}
+p{margin:6px 0 16px}
+.room{position:relative;overflow:hidden;isolation:isolate;border:2px solid #352c43;border-radius:24px;background:#ffce9f}
+canvas{width:100%;height:auto;display:block;touch-action:none}
+#dot{position:absolute;translate:-50% -50%;border:0;border-radius:50%;width:48px;height:48px;background:radial-gradient(circle,#fff 0 7%,#ff174c 12% 25%,#ff174c40 29%,transparent 67%);cursor:crosshair;touch-action:manipulation}
+[hidden]{display:none!important}
+.stats,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.stats span{background:#fff8ed;border-radius:12px;padding:7px 12px;font-variant-numeric:tabular-nums}
+.actions button{flex:1;min-height:48px;min-width:133px;border:2px solid #352c43;border-radius:14px;background:#fff8ed;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.actions button:first-child{background:#ffbbce}
+.actions button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #6240a4;outline-offset:2px}
+#message{min-height:1.6em;margin:10px 0;font-weight:700}
+</style>
+<main>
+<h1>노아의 고양이방</h1>
+<p>방 안에서 마우스를 움직이거나 화면을 누르면 노아가 따라와요.</p>
+<div class="stats"><span id="timer">100초</span><span id="score">레이저 0개</span></div>
+<div class="room">
+<canvas id="canvas" width="660" height="421" aria-label="초록 눈의 회색 고양이 노아가 있는 방"></canvas>
+<button id="dot" hidden aria-label="레이저 잡기"></button>
+</div>
+<div class="actions">
+<button id="play">레이저 놀이 시작</button>
+<button id="feed">통조림 주기</button>
+<button id="call">야옹 듣기</button>
+</div>
+<p id="message" aria-live="polite">빨간 점을 눌러 100초 동안 레이저를 많이 잡아 보세요.</p>
+</main>
+<script>
+'use strict';
+const $=selector=>document.querySelector(selector);
+const canvas=$('#canvas'), ctx=canvas.getContext('2d');
+const dot=$('#dot'), play=$('#play'), timer=$('#timer'), score=$('#score'), message=$('#message');
+const W=canvas.width, H=canvas.height;
+let x=330,y=305,targetX=x,targetY=y,facing=1,hits=0,deadline=0,mealUntil=0,clockText='';
+let sound;
+const spots=[[152,246],[510,326],[327,190],[534,210],[105,337],[277,326],[398,254],[210,194]];
+function aim(px,py){
+ targetX=Math.max(57,Math.min(W-57,px));
+ targetY=Math.max(181,Math.min(H-20,py))
+}
+function pointer(e){
+ const r=canvas.getBoundingClientRect();
+ aim((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height)
+}
+canvas.addEventListener('pointermove',pointer);
+canvas.addEventListener('pointerdown',pointer);
+async function meow(){
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return;
+  sound??=new Audio();
+  await sound.resume();
+  const t=sound.currentTime, note=sound.createOscillator(), tone=sound.createBiquadFilter(), volume=sound.createGain();
+  note.type='triangle';
+  note.frequency.setValueAtTime(455,t);
+  note.frequency.exponentialRampToValueAtTime(730,t+.15);
+  note.frequency.exponentialRampToValueAtTime(305,t+.54);
+  tone.type='lowpass';tone.frequency.setValueAtTime(1700,t);
+  volume.gain.setValueAtTime(.001,t);
+  volume.gain.exponentialRampToValueAtTime(.17,t+.08);
+  volume.gain.exponentialRampToValueAtTime(.001,t+.56);
+  note.connect(tone).connect(volume).connect(sound.destination);
+  note.start(t);note.stop(t+.57)
+ }catch{
+  message.textContent='이 브라우저에서는 울음소리를 재생할 수 없어요.'
+ }
+}
+$('#call').onclick=()=>{message.textContent='노아가 야옹 하고 인사해요.';meow()};
+$('#feed').onclick=()=>{
+ mealUntil=performance.now()+3400;aim(104,289);
+ message.textContent='노아가 통조림을 먹어요.';
+ meow()
+};
+function placeDot(){
+ const [px,py]=spots[hits%spots.length];
+ dot.style.left=(100*px/W)+'%';dot.style.top=(100*py/H)+'%'
+}
+function updateScore(){score.textContent='레이저 '+hits+'개'}
+function updateTime(seconds){
+ const label=seconds+'초';
+ if(clockText!==label){timer.textContent=label;clockText=label}
+}
+function end(){
+ deadline=0;dot.hidden=true;play.disabled=false;play.textContent='레이저 놀이 다시 하기';
+ updateTime(0);message.textContent='놀이 끝! 레이저 '+hits+'개를 잡았어요.';
+ play.focus()
+}
+play.onclick=()=>{
+ hits=0;deadline=performance.now()+100000;
+ updateScore();updateTime(100);placeDot();dot.hidden=false;
+ message.textContent='빨간 점을 눌러 잡아요!';
+ dot.focus({preventScroll:true});play.disabled=true
+};
+dot.onclick=()=>{
+ if(!deadline)return;
+ if(performance.now()>=deadline){end();return}
+ const [px,py]=spots[hits%spots.length];aim(px,py);
+ hits++;updateScore();placeDot()
+};
+
+function oval(px,py,a,b,color,stroke){
+ ctx.beginPath();ctx.ellipse(px,py,a,b,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+ if(stroke){ctx.lineWidth=3;ctx.strokeStyle=stroke;ctx.stroke()}
+}
+function shape(points,color,stroke){
+ ctx.beginPath();points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
+ ctx.closePath();ctx.fillStyle=color;ctx.fill();
+ if(stroke){ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=stroke;ctx.stroke()}
+}
+function room(){
+ ctx.fillStyle='#ffce9f';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#f0ae7e';ctx.fillRect(0,193,W,H-193);
+ ctx.fillStyle='#a6605c';ctx.fillRect(0,187,W,7);
+ ctx.fillStyle='#fff4da';ctx.fillRect(44,33,158,112);
+ ctx.fillStyle='#acdbeb';ctx.fillRect(51,40,144,98);
+ oval(157,69,16,16,'#fff5ce');oval(100,112,38,13,'#f7fbf4');
+ ctx.fillStyle='#fff4da';ctx.fillRect(119,36,7,107);ctx.fillRect(46,85,151,6);
+ oval(342,328,239,70,'#c66a83');oval(342,325,230,62,'#e78ca1');oval(342,325,210,48,'#efa9b6');
+ ctx.fillStyle='#7f5654';ctx.fillRect(503,127,83,8);
+ oval(542,96,11,35,'#5d906f');oval(559,96,13,29,'#7ca777');
+ shape([[525,104],[574,104],[566,128],[534,128]],'#c57555')
+}
+function drawCat(now,moving){
+ const outline='#373346',coat='#8c90a0',light='#bbc0ca';
+ ctx.save();ctx.translate(x,y);ctx.scale(facing,1);
+ const stride=moving?Math.sin(now/60)*5:0;
+ oval(0,-2,46,9,'#78495f50');
+ ctx.beginPath();ctx.moveTo(-30,-23);ctx.bezierCurveTo(-73,-18,-62,-60,-53,-56);
+ ctx.lineCap='round';ctx.strokeStyle=outline;ctx.lineWidth=14;ctx.stroke();
+ ctx.strokeStyle=coat;ctx.lineWidth=8;ctx.stroke();
+ for(const d of [-1,1])oval(d*19+stride*d,-7,10,7,light,outline);
+ oval(-9,-25,34,21,coat,outline);
+ shape([[-4,-50],[0,-80],[20,-62]],coat,outline);
+ shape([[24,-62],[46,-77],[47,-48]],coat,outline);
+ shape([[1,-57],[4,-72],[14,-61]],'#e7a4b3');
+ shape([[33,-61],[43,-69],[43,-54]],'#e7a4b3');
+ oval(22,-46,28,23,coat,outline);
+ if(now%4300<120){
+  oval(12,-48,7,1.4,outline);oval(32,-48,7,1.4,outline)
+ }else for(const p of [12,32]){
+  oval(p,-48,8,9,'#c3ee7a',outline);oval(p+1,-47,3.3,6,outline);oval(p+3,-51,2,2,'white')
+ }
+ oval(23,-38,13,8,light);shape([[20,-42],[28,-42],[24,-37]],'#6e4058');
+ ctx.lineWidth=1;ctx.strokeStyle=outline;
+ for(const d of [-1,1])for(let i=0;i<2;i++){
+  ctx.beginPath();ctx.moveTo(24+d*12,-38+i*3);ctx.lineTo(24+d*29,-42+i*8);ctx.stroke()
+ }
+ ctx.restore()
+}
+let previous=performance.now();
+function frame(now){
+ const dt=Math.min(.05,(now-previous)/1000);previous=now;
+ const dx=targetX-x,dy=targetY-y,dist=Math.hypot(dx,dy);
+ if(dist>1){
+  const fraction=Math.min(1,670*dt/dist);
+  x+=dx*fraction;y+=dy*fraction;
+  if(Math.abs(dx)>2)facing=Math.sign(dx)
+ }
+ if(deadline){
+  if(now>=deadline)end();
+  else updateTime(Math.ceil((deadline-now)/1000))
+ }
+ room();
+ if(now<mealUntil){
+  oval(104,305,30,9,'#864e7c');oval(104,298,30,9,'#583b57');oval(104,297,20,5,'#ad6d55')
+ }
+ drawCat(now,dist>3);
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</html>
