@@ -38,7 +38,7 @@ h1{font-size:clamp(1.9rem,6vw,3rem);letter-spacing:-.06em}
 </style>
 <main>
 <h1>노아의 고양이방</h1>
-<p>방 안에서 마우스를 움직이거나 화면을 누르면 노아가 따라와요.</p>
+<p>마우스나 손가락을 움직이면 노아가 따라와요.</p>
 <div class="stats"><span id="timer">100초</span><span id="score">레이저 0개</span></div>
 <div class="room">
 <canvas id="canvas" width="1320" height="842" aria-label="초록 눈의 회색 고양이 노아가 있는 방"></canvas>
@@ -151,7 +151,7 @@ function frame(now){
  drawCat(now,dist>3,eating);
  if(mealUntil&&now>=mealUntil){
   mealUntil=0;
-  message.textContent=deadline?'?? ?? ?? ???!':'??? ???? ? ????.';
+  message.textContent=deadline?'빨간 점을 눌러 잡아요!':'노아가 통조림을 다 먹었어요.';
  }
  requestAnimationFrame(frame)
 }
