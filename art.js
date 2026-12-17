@@ -106,64 +106,72 @@ function drawMeal(){
   paint('M-8 1 Q-3 -5 4 0 L10 -3 V5 L4 2 Q-3 7 -8 1','#fff8cf')
  })
 }
-function head(now,eating){
- const edge='#3b414f';
- for(const d of [-1,1]){
-  brush.save();brush.scale(d,1);
-  paint('M9 -22 Q25 -42 30 -40 Q35 -27 30 -6Z',gradient(12,-33,32,-10,'#aab4c0','#555e71'),edge,1.4);
-  paint('M15 -21 L28 -36 Q30 -25 27 -13Z',gradient(20,-33,26,-15,'#b87583','#ffc4b6'));
-  brush.restore()
- }
- paint('M-31 -7 C-29 -33 24 -34 31 -9 L34 4 30 3 32 9 Q26 20 10 23 Q-15 27 -29 12 L-34 6 -30 5 -34 0Z',gradient(-9,-26,6,23,'#aeb8c3','#788495','#566071'),edge,1.3);
- for(const d of [-1,1]){
-  brush.save();brush.scale(d,1);
-  paint('M4 -25 L6 -12 10 -24 M16 -21 L13 -13 21 -19 M30 0 L21 4 31 4','#4b536663');
-  oval(11,10,13,9,'#c2c8cf');
-  local(13,-3,1,0,()=>{
-   if(eating||(now+900)%4200<155){
-    paint('M-8 1 Q0 7 8 0',null,'#252434',2.3);return
-   }
-   oval(0,0,9,10,'#202734');
-   oval(0,.6,7.8,8.6,gradient(0,-8,0,9,'#134337','#55b76a','#d8fa79'));
-   oval(0,0,4.1,7.9,'#101c24');oval(-3,-4,2.5,2.5,'white');oval(3,3,1,1,'#fffccc')
-  });
-  for(let i=0;i<3;i++)paint('M12 '+(10+i*2)+' Q28 '+(6+i*4)+' 43 '+(6+i*6),null,'#fff9edca',.85);
-  brush.restore()
- }
- oval(0,16,8,5,'#dae0e2');
- paint('M-5 7 Q0 5 5 7 Q0 15 -5 7','#e79192','#733f50');
- paint('M0 11 Q-1 16 -6 14 M0 11 Q2 16 6 14',null,'#543948',1.1)
-}
-function drawCat(now,moving,eating){
- const phase=now*.018;
- const bob=moving?2*Math.sin(phase*2):1.2*Math.sin(now*.004);
- const size=.95+(y-181)*.0015;
 
- brush.save();brush.translate(Math.max(91*size,Math.min(W-91*size,x)),y);brush.scale(facing*size,size);
- oval(-3,0,57,9,'#5e303839');
- const tail='M-32 -35 C-72 -40 -60 -92 '+(-75+Math.sin(now*.004)*13)+' -82';
- paint(tail,null,'#434a5a',13);paint(tail,null,'#84909f',10);
- function leg(px,side,far){
-  const stride=phase+side+(far?Math.PI:0);
-  const offset=moving?Math.sin(stride)*10:0;
-  const lift=moving?Math.max(0,Math.cos(stride))*9:0;
-  local(px,0,1,0,()=>{
-   const path='M0 -31 Q-6 -18 '+offset+' '+(-6-lift);
-   paint(path,null,far?'#50596b':'#808b9b',13);
-   oval(offset+2,-4-lift,9,5,far?'#747e90':'#b3bdc7')
+const outline='#343744';
+function head(now,eating){
+ const fur=gradient(-45,-80,32,89,'#b6bac4','#969ba8','#727888');
+ paint('M-91 5 C-106 -22 -119 -93 -104 -91 Q-79 -90 -39 -55 Q-14 -65 24 -61 Q66 -120 80 -111 C94 -104 92 -52 83 -17 Q88 1 101 22 L94 25 Q54 84 6 87 Q-56 87 -98 50 L-91 48 -102 46 Q-95 36 -91 5Z',fur,outline,3.6);
+ const inner=gradient(0,-100,0,-6,'#636a7a','#848998');
+ paint('M-100 -85 Q-72 -78 -52 -43 L-70 -49 -59 -40 -73 -39 -65 -34 Q-77 -29 -84 -10 Q-103 -32 -100 -85',inner);
+ paint('M40 -53 Q55 -94 77 -106 Q87 -80 77 -31 Q64 -50 49 -48 L57 -54 46 -52 52 -59Z',inner);
+ paint('M-100 -85 Q-72 -79 -52 -43 M40 -53 Q55 -94 77 -106',null,outline,2.5);
+ function eye(px,py,d){
+  local(px,py,1,-.15,()=>{
+   brush.scale(d,1);
+   if(eating||(now+900)%4200<155){
+    paint('M-22 3 Q-2 20 21 0',null,outline,4);return
+   }
+   paint('M-25 -7 C-9 -31 19 -25 23 15 Q-12 29 -25 -7Z',gradient(0,-20,0,19,'#183c33','#50986f','#b1f6b8'),'#283237',2.6);
+   oval(0,-3,15,16,'#132a29');
+   oval(6,-6,4.4,4.4,'#fff');oval(-7,6,1.9,1.9,'#efffee');
+   paint('M-28 -7 Q-5 -34 15 -10',null,'#202630',4)
   })
  }
- leg(-32,0,true);leg(16,Math.PI,true);
- local(0,bob,1,0,()=>{
-  paint('M-45 -29 C-48 -63 1 -47 16 -56 Q36 -66 35 -35 C33 -6 -43 -6 -45 -29',gradient(-12,-54,-7,-10,'#a4afbd','#727e91','#4b5366'),'#485265',1.3);
-  oval(20,-34,14,21,'#adb7c2');
-  for(let i=0;i<70;i++){
-   const px=-34+(i*13)%53,py=-43+(i*7)%20;
-   paint('M'+px+' '+py+' l-3 4',null,'#e5ebf222',.8)
+ eye(-36,18,1);eye(48,6,-1);
+ paint('M2 35 Q12 31 23 32 Q25 35 14 45 Q7 44 2 35Z','#444e57','#222831',2.4);
+ paint('M14 44 Q14 55 4 59 Q-6 63 -11 57 M14 44 Q18 56 28 56 Q34 56 37 50',null,'#222831',3.4);
+ for(const side of [-1,1]){
+  for(let j=0;j<3;j++){
+   const start=14+side*30;
+   const top=40-side*5+j*5;
+   paint('M'+start+' '+top+' q'+(side*28)+' '+(-8+j*6)+' '+(side*70)+' '+(-7+j*13),null,'#e8e9edaa',1.6)
   }
-  for(let i=0;i<3;i++)paint('M'+(-32+i*12)+' -48 q4 8 1 16 l6 -16','#414d5e55')
+ }
+}
+function drawCat(now,moving,eating){
+ const phase=now*.015;
+ const size=.27+(y-181)*.00032;
+ const gait=moving?1:0;
+ const bob=moving?6*Math.sin(phase*2):3*Math.sin(now*.004);
+ const cx=Math.max(100*size/.31,Math.min(W-100*size/.31,x));
+ brush.save();brush.translate(cx,y);brush.scale(facing*size,size);brush.translate(-650,-690);
+ oval(666,686,241,24,'#5e303828');
+ const grey=gradient(500,344,530,646,'#a4aab5','#848a99','#686f7f');
+
+ const wave=14*Math.sin(now*.004);
+ const tail='M535 391 C486 430 497 553 402 562 Q337 572 334 '+(506+wave);
+ paint(tail,null,outline,39);paint(tail,null,'#727989',32);
+ paint('M526 390 C480 435 490 546 397 554 Q344 562 330 '+(505+wave),null,'#9399a7',9);
+ function limb(px,py,angle,path,near,toes){
+  local(px,py,1,angle,()=>{
+   const shade=near
+    ?gradient(500-px,344-py,530-px,646-py,'#a4aab5','#848a99','#686f7f')
+    :gradient(0,0,0,175,'#414755','#626a79');
+   paint(path,shade,outline,3.4);
+   paint(toes,null,'#424854',2.5)
+  })
+ }
+ const swing=.26*gait*Math.sin(phase);
+ limb(659,474,-swing,'M-55 0 Q-38 56 -61 98 Q-70 116 -34 166 Q-19 195 19 189 Q37 185 21 168 L-6 160 Q-27 121 -10 103 Q44 50 30 6Z',false,'M9 173 Q19 176 16 186');
+ if(!eating)limb(824,468,swing,'M-18 8 Q-8 64 26 77 Q85 94 68 129 Q61 154 80 157 Q108 166 102 99 Q102 79 62 54 Q33 40 36 -12Z',false,'M72 146 Q82 154 85 133');
+ local(0,bob,1,0,()=>{
+  const neck=eating?'Q786 357 842 493 L875 535 Q839 559 784 527':'Q789 348 770 309 L904 310 Q886 349 894 423 L888 418 Q884 493 795 526';
+  paint('M510 431 Q540 329 669 353 Q733 366 759 357 '+neck+' Q772 543 678 516 Q615 497 587 552 L504 548 Q518 501 510 431Z',grey,outline,3.5);
+  if(!eating)paint('M770 322 Q826 400 890 361 L896 324Z','#464e5f65')
  });
- leg(-27,0,false);leg(24,Math.PI,false);
- local(eating?40:28,eating?-26+Math.sin(now*.018)*3:-60+bob,1,eating?.29:0,()=>head(now,eating));
+ limb(564,450,swing,'M-39 -36 Q-55 -11 -54 49 Q-52 82 -85 110 Q-101 124 -95 215 Q-92 240 -47 233 Q-29 231 -44 213 L-58 204 Q-62 145 -32 133 Q41 102 51 56',true,'M-75 219 Q-69 223 -70 234 M-60 218 Q-54 223 -55 232');
+ limb(773,475,-swing,'M-36 8 L-44 63 -39 58 -37 78 -33 75 Q-15 128 13 202 Q19 228 61 218 Q86 207 51 190 Q24 185 30 61 L46 6',true,'M35 202 Q41 210 38 219 M47 200 Q54 207 52 217');
+ if(eating)local(817,599+Math.sin(now*.02)*8,1,.12,()=>head(now,true));
+ else local(843,260+bob,1,.035*Math.sin(now*.003),()=>head(now,false));
  brush.restore()
 }
